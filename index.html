@@ -6,8 +6,8 @@
   <title>Vinh danh Minecraft · Admin Editor</title>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   
-  <!-- Thư viện chạy offline (UMD) -->
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <!-- Dùng thư viện cdnjs ổn định hơn cho môi trường web -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/skinview3d@3.0.0/bundles/skinview3d.bundle.js"></script>
   
   <style>
@@ -320,6 +320,9 @@
       overflow: hidden;
       box-shadow: inset 0 0 0 2px #b3ffb3;
       position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .skin-canvas-container canvas {
       width: 100% !important;
@@ -584,6 +587,29 @@
     let isAdmin = false;
 
     // ============================================================
+    // TẠO SKIN MẶC ĐỊNH BẰNG CODE (TRÁNH LỖI ẢNH VỠ KHI LÊN WEB)
+    // ============================================================
+    function getDefaultSkinDataURL() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 64; canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 64, 64);
+      ctx.fillStyle = '#2e7d32';
+      ctx.fillRect(8, 8, 8, 8);
+      ctx.fillStyle = '#1b5e20';
+      ctx.fillRect(20, 20, 8, 12);
+      ctx.fillStyle = '#3a9e5c';
+      ctx.fillRect(44, 20, 4, 12);
+      ctx.fillRect(4, 20, 4, 12);
+      ctx.fillStyle = '#0a3b1e';
+      ctx.fillRect(20, 36, 8, 12);
+      ctx.fillRect(28, 36, 8, 12);
+      return canvas.toDataURL();
+    }
+    const DEFAULT_SKIN_URL = getDefaultSkinDataURL();
+
+    // ============================================================
     // DỮ LIỆU MẶC ĐỊNH
     // ============================================================
     const DEFAULT_DATA = {
@@ -716,12 +742,10 @@
       entries.forEach(entry => {
         const card = entry.target;
         if (entry.isIntersecting) {
-          // Nếu thẻ hiển thị trên màn hình -> Khởi tạo 3D
           if (!card._viewer && card._initViewer) {
             card._initViewer();
           }
         } else {
-          // Nếu cuộn qua khỏi màn hình -> Xóa 3D để nhường chỗ cho thẻ khác
           if (card._viewer) {
             card._viewer.dispose();
             card._viewer = null;
@@ -730,7 +754,7 @@
           }
         }
       });
-    }, { rootMargin: '150px' }); // Tải trước 150px
+    }, { rootMargin: '150px' });
 
     // ============================================================
     // PLAYER CARD
@@ -806,7 +830,6 @@
       card.appendChild(canvasContainer);
 
       // === NÚT UPLOAD SKIN ===
-      // CHỈ HIỆN KHI LÀ ADMIN, USER THƯỜNG SẼ KHÔNG THẤY GÌ CẢ
       if (isAdmin) {
         const uploadLabel = document.createElement('label');
         uploadLabel.className = 'upload-btn';
@@ -832,7 +855,6 @@
         btnGroup.appendChild(apiBtn);
         card.appendChild(btnGroup);
 
-        // Xử lý upload
         fileInput.addEventListener('change', (e) => {
           const file = e.target.files[0];
           if (!file) return;
@@ -891,10 +913,10 @@
       statsDiv.appendChild(p);
       card.appendChild(statsDiv);
 
-      // Hàm khởi tạo 3D (Sẽ được gọi bởi IntersectionObserver)
+      // Hàm khởi tạo 3D
       card._initViewer = () => {
         if (!canvasContainer || canvasContainer.clientWidth === 0) return;
-        canvasContainer.innerHTML = ''; // Xóa placeholder cũ
+        canvasContainer.innerHTML = ''; 
         
         const canvas = document.createElement('canvas');
         canvasContainer.appendChild(canvas);
@@ -910,12 +932,12 @@
           viewer.autoRotateSpeed = 0.8;
           viewer.fov = 40;
 
-          const skinUrl = skinTextures[playerId] || "https://mc-heads.net/skin/Steve";
+          // SỬ DỤNG SKIN MẶC ĐỊNH BẰNG CODE NẾU KHÔNG CÓ TRONG BỘ NHỚ
+          const skinUrl = skinTextures[playerId] || DEFAULT_SKIN_URL;
           viewer.loadSkin(skinUrl).catch(() => {});
 
           card._viewer = viewer;
 
-          // Resize Observer nội bộ
           const ro = new ResizeObserver(() => {
             if (canvasContainer.clientWidth > 0 && canvasContainer.clientHeight > 0 && card._viewer) {
               card._viewer.width = canvasContainer.clientWidth;
@@ -930,7 +952,6 @@
         }
       };
 
-      // Đăng ký thẻ với IntersectionObserver
       setTimeout(() => viewerObserver.observe(card), 0);
 
       return card;
@@ -1006,7 +1027,6 @@
     // RENDER
     // ============================================================
     function renderAll() {
-      // Dọn dẹp các observer cũ và viewer để giải phóng bộ nhớ
       document.querySelectorAll('.player-card').forEach(card => {
         viewerObserver.unobserve(card);
         if (card._viewer) {
