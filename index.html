@@ -68,8 +68,11 @@
     .admin-btn:hover { background: #2e7d32; }
     .admin-btn.danger { background: #b71c1c; border-color: #ffcdd2; }
     .admin-btn.danger:hover { background: #d32f2f; }
-    .admin-btn.success { background: #2e7d32; border-color: #b3ffb3; }
-    .admin-btn.success:hover { background: #388e3c; }
+    
+    /* Nút Xuất Code nổi bật */
+    .admin-btn.export { background: #f57c00; border-color: #fff; color: #fff; animation: pulse 2s infinite; }
+    .admin-btn.export:hover { background: #fb8c00; }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
 
     .admin-trigger {
       position: fixed;
@@ -508,10 +511,10 @@
   <!-- Admin bar -->
   <div class="admin-bar" id="adminBar">
     <div class="admin-bar-left">
+      <button class="admin-btn export" id="adminExportBtn">💾 XUẤT CODE LƯU WEB</button>
       <button class="admin-btn" id="adminAddBoardBtn">➕ Thêm List Mới</button>
       <button class="admin-btn" id="adminAddTabBtn">➕ Thêm Tab</button>
-      <button class="admin-btn success" id="adminExportBtn">💾 Xuất Code</button>
-      <button class="admin-btn danger" id="adminResetBtn">🔄 Reset Tất Cả</button>
+      <button class="admin-btn danger" id="adminResetBtn">🔄 Reset</button>
     </div>
     <div class="admin-bar-right">
       <button class="admin-btn danger" id="adminLogoutBtn">🔒 Thoát Admin</button>
@@ -588,12 +591,12 @@
 
   <!-- Modal Xuất Code -->
   <div class="modal-overlay" id="exportModal">
-    <div class="modal">
+    <div class="modal" style="max-width: 600px;">
       <h3>💾 Xuất Code Lưu Trữ</h3>
-      <p style="font-size: 0.55rem; margin-bottom: 0.8rem; color: #333; text-align: left;">Copy đoạn code dưới đây và dán đè vào dòng <code>const DEFAULT_DATA = ...</code> trong file <code>index.html</code> của bạn.</p>
+      <p style="font-size: 0.55rem; margin-bottom: 0.8rem; color: #333; text-align: left;">Bôi đen và Copy toàn bộ đoạn code dưới đây. Mở file <code>index.html</code> trên GitHub của bạn, tìm dòng <code>const DEFAULT_DATA = ...</code> và dán đè lên nhé!</p>
       <textarea id="exportTextarea" readonly></textarea>
       <div class="btn-row">
-        <button class="btn-cancel" onclick="closeModal('exportModal')">Đóng</button>
+        <button class="btn-ok" onclick="this.parentElement.parentElement.parentElement.classList.remove('show')">Đã Hiểu</button>
       </div>
     </div>
   </div>
@@ -636,7 +639,6 @@
 
     // ============================================================
     // DỮ LIỆU MẶC ĐỊNH
-    // (BẠN SẼ COPY KẾT QUẢ TỪ NÚT XUẤT CODE VÀO ĐÂY)
     // ============================================================
     const DEFAULT_DATA = {
       tabs: [
@@ -954,7 +956,8 @@
 
           viewer.autoRotate = true;
           viewer.autoRotateSpeed = 0.8;
-          viewer.fov = 40;
+          viewer.fov = 50; // Tăng FOV để thấy toàn bộ cơ thể
+          viewer.zoom = 0.75; // Thu nhỏ một chút để không bị cắt đầu/chân
 
           const skinUrl = skinTextures[playerId] || DEFAULT_SKIN_URL;
           viewer.loadSkin(skinUrl).catch(() => {});
@@ -1255,7 +1258,7 @@
       loadData();
       renderAll();
 
-      // NÚT XUẤT CODE
+      // NÚT XUẤT CODE (Màu cam nổi bật)
       document.getElementById('adminExportBtn').addEventListener('click', () => {
         if (!isAdmin) return;
         const exportString = JSON.stringify({ data: DATA, skins: skinTextures }, null, 2);
