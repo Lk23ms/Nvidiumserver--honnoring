@@ -69,9 +69,9 @@
     .admin-btn.danger { background: #b71c1c; border-color: #ffcdd2; }
     .admin-btn.danger:hover { background: #d32f2f; }
     
-    /* Nút Xuất Code nổi bật */
-    .admin-btn.export { background: #f57c00; border-color: #fff; color: #fff; animation: pulse 2s infinite; }
-    .admin-btn.export:hover { background: #fb8c00; }
+    /* Nút Lưu Nổi Bật */
+    .admin-btn.export { background: #2e7d32; border-color: #fff; color: #fff; animation: pulse 1.5s infinite; }
+    .admin-btn.export:hover { background: #388e3c; }
     @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
 
     .admin-trigger {
@@ -463,17 +463,6 @@
     .modal .btn-ok { background: #2e7d32; color: #fff; border-bottom: 3px solid #0a3b1e; }
     .modal .btn-cancel { background: #e0e0e0; color: #0a2b1a; border-bottom: 3px solid #888; }
     .modal .error { color: #c62828; font-size: 0.5rem; margin-bottom: 0.6rem; min-height: 0.9rem; }
-    .modal textarea {
-      width: 100%;
-      height: 150px;
-      font-family: monospace;
-      font-size: 0.7rem;
-      padding: 0.5rem;
-      border: 2px solid #1b5e20;
-      border-radius: 8px;
-      resize: none;
-      margin-bottom: 1rem;
-    }
 
     /* Modal API Skin */
     .skin-modal .input-group { display: flex; gap: 0.4rem; margin-bottom: 1rem; }
@@ -511,7 +500,7 @@
   <!-- Admin bar -->
   <div class="admin-bar" id="adminBar">
     <div class="admin-bar-left">
-      <button class="admin-btn export" id="adminExportBtn">💾 XUẤT CODE LƯU WEB</button>
+      <button class="admin-btn export" id="adminExportBtn">💾 LƯU (Tải File JSON)</button>
       <button class="admin-btn" id="adminAddBoardBtn">➕ Thêm List Mới</button>
       <button class="admin-btn" id="adminAddTabBtn">➕ Thêm Tab</button>
       <button class="admin-btn danger" id="adminResetBtn">🔄 Reset</button>
@@ -585,18 +574,6 @@
       <div class="btn-row">
         <button class="btn-cancel" id="skinApiCancelBtn">Hủy</button>
         <button class="btn-ok" id="skinApiOkBtn">Lấy Skin</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Xuất Code -->
-  <div class="modal-overlay" id="exportModal">
-    <div class="modal" style="max-width: 600px;">
-      <h3>💾 Xuất Code Lưu Trữ</h3>
-      <p style="font-size: 0.55rem; margin-bottom: 0.8rem; color: #333; text-align: left;">Bôi đen và Copy toàn bộ đoạn code dưới đây. Mở file <code>index.html</code> trên GitHub của bạn, tìm dòng <code>const DEFAULT_DATA = ...</code> và dán đè lên nhé!</p>
-      <textarea id="exportTextarea" readonly></textarea>
-      <div class="btn-row">
-        <button class="btn-ok" onclick="this.parentElement.parentElement.parentElement.classList.remove('show')">Đã Hiểu</button>
       </div>
     </div>
   </div>
@@ -956,8 +933,8 @@
 
           viewer.autoRotate = true;
           viewer.autoRotateSpeed = 0.8;
-          viewer.fov = 50; // Tăng FOV để thấy toàn bộ cơ thể
-          viewer.zoom = 0.75; // Thu nhỏ một chút để không bị cắt đầu/chân
+          viewer.fov = 50;
+          viewer.zoom = 0.75;
 
           const skinUrl = skinTextures[playerId] || DEFAULT_SKIN_URL;
           viewer.loadSkin(skinUrl).catch(() => {});
@@ -1258,12 +1235,26 @@
       loadData();
       renderAll();
 
-      // NÚT XUẤT CODE (Màu cam nổi bật)
+      // TÍNH NĂNG TẢI FILE TỰ ĐỘNG
       document.getElementById('adminExportBtn').addEventListener('click', () => {
         if (!isAdmin) return;
-        const exportString = JSON.stringify({ data: DATA, skins: skinTextures }, null, 2);
-        document.getElementById('exportTextarea').value = exportString;
-        openModal('exportModal');
+        
+        // Đóng gói toàn bộ dữ liệu
+        const exportObj = { data: DATA, skins: skinTextures };
+        const jsonString = JSON.stringify(exportObj, null, 2);
+        
+        // Tạo file để tải xuống
+        const blob = new Blob([jsonString], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'data.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        alert("✅ Đã tải xuống file data.json thành công! Hãy upload file này lên GitHub để lưu vĩnh viễn.");
       });
 
       document.getElementById('skinApiCancelBtn').addEventListener('click', () => closeModal('skinApiModal'));
@@ -1382,7 +1373,7 @@
         renderAll();
       });
 
-      ['adminModal', 'tabModal', 'boardModal', 'skinApiModal', 'exportModal'].forEach(id => {
+      ['adminModal', 'tabModal', 'boardModal', 'skinApiModal'].forEach(id => {
         document.getElementById(id).addEventListener('click', (e) => {
           if (e.target.id === id) closeModal(id);
         });
