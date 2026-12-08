@@ -6,7 +6,6 @@
   <title>Vinh danh Minecraft · Admin Editor</title>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   
-  <!-- Dùng thư viện cdnjs ổn định hơn cho môi trường web -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/skinview3d@3.0.0/bundles/skinview3d.bundle.js"></script>
   
@@ -69,6 +68,8 @@
     .admin-btn:hover { background: #2e7d32; }
     .admin-btn.danger { background: #b71c1c; border-color: #ffcdd2; }
     .admin-btn.danger:hover { background: #d32f2f; }
+    .admin-btn.success { background: #2e7d32; border-color: #b3ffb3; }
+    .admin-btn.success:hover { background: #388e3c; }
 
     .admin-trigger {
       position: fixed;
@@ -459,6 +460,17 @@
     .modal .btn-ok { background: #2e7d32; color: #fff; border-bottom: 3px solid #0a3b1e; }
     .modal .btn-cancel { background: #e0e0e0; color: #0a2b1a; border-bottom: 3px solid #888; }
     .modal .error { color: #c62828; font-size: 0.5rem; margin-bottom: 0.6rem; min-height: 0.9rem; }
+    .modal textarea {
+      width: 100%;
+      height: 150px;
+      font-family: monospace;
+      font-size: 0.7rem;
+      padding: 0.5rem;
+      border: 2px solid #1b5e20;
+      border-radius: 8px;
+      resize: none;
+      margin-bottom: 1rem;
+    }
 
     /* Modal API Skin */
     .skin-modal .input-group { display: flex; gap: 0.4rem; margin-bottom: 1rem; }
@@ -498,6 +510,7 @@
     <div class="admin-bar-left">
       <button class="admin-btn" id="adminAddBoardBtn">➕ Thêm List Mới</button>
       <button class="admin-btn" id="adminAddTabBtn">➕ Thêm Tab</button>
+      <button class="admin-btn success" id="adminExportBtn">💾 Xuất Code</button>
       <button class="admin-btn danger" id="adminResetBtn">🔄 Reset Tất Cả</button>
     </div>
     <div class="admin-bar-right">
@@ -573,6 +586,18 @@
     </div>
   </div>
 
+  <!-- Modal Xuất Code -->
+  <div class="modal-overlay" id="exportModal">
+    <div class="modal">
+      <h3>💾 Xuất Code Lưu Trữ</h3>
+      <p style="font-size: 0.55rem; margin-bottom: 0.8rem; color: #333; text-align: left;">Copy đoạn code dưới đây và dán đè vào dòng <code>const DEFAULT_DATA = ...</code> trong file <code>index.html</code> của bạn.</p>
+      <textarea id="exportTextarea" readonly></textarea>
+      <div class="btn-row">
+        <button class="btn-cancel" onclick="closeModal('exportModal')">Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ============================================================
     // CẤU HÌNH
@@ -587,7 +612,7 @@
     let isAdmin = false;
 
     // ============================================================
-    // TẠO SKIN MẶC ĐỊNH BẰNG CODE (TRÁNH LỖI ẢNH VỠ KHI LÊN WEB)
+    // TẠO SKIN MẶC ĐỊNH BẰNG CODE
     // ============================================================
     function getDefaultSkinDataURL() {
       const canvas = document.createElement('canvas');
@@ -611,6 +636,7 @@
 
     // ============================================================
     // DỮ LIỆU MẶC ĐỊNH
+    // (BẠN SẼ COPY KẾT QUẢ TỪ NÚT XUẤT CODE VÀO ĐÂY)
     // ============================================================
     const DEFAULT_DATA = {
       tabs: [
@@ -736,7 +762,7 @@
     }
 
     // ============================================================
-    // INTERSECTION OBSERVER (CHỐNG TRÀN WEBGL)
+    // INTERSECTION OBSERVER
     // ============================================================
     const viewerObserver = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
@@ -829,7 +855,6 @@
       canvasContainer.className = 'skin-canvas-container';
       card.appendChild(canvasContainer);
 
-      // === NÚT UPLOAD SKIN ===
       if (isAdmin) {
         const uploadLabel = document.createElement('label');
         uploadLabel.className = 'upload-btn';
@@ -913,7 +938,6 @@
       statsDiv.appendChild(p);
       card.appendChild(statsDiv);
 
-      // Hàm khởi tạo 3D
       card._initViewer = () => {
         if (!canvasContainer || canvasContainer.clientWidth === 0) return;
         canvasContainer.innerHTML = ''; 
@@ -932,7 +956,6 @@
           viewer.autoRotateSpeed = 0.8;
           viewer.fov = 40;
 
-          // SỬ DỤNG SKIN MẶC ĐỊNH BẰNG CODE NẾU KHÔNG CÓ TRONG BỘ NHỚ
           const skinUrl = skinTextures[playerId] || DEFAULT_SKIN_URL;
           viewer.loadSkin(skinUrl).catch(() => {});
 
@@ -1232,6 +1255,14 @@
       loadData();
       renderAll();
 
+      // NÚT XUẤT CODE
+      document.getElementById('adminExportBtn').addEventListener('click', () => {
+        if (!isAdmin) return;
+        const exportString = JSON.stringify({ data: DATA, skins: skinTextures }, null, 2);
+        document.getElementById('exportTextarea').value = exportString;
+        openModal('exportModal');
+      });
+
       document.getElementById('skinApiCancelBtn').addEventListener('click', () => closeModal('skinApiModal'));
       document.getElementById('skinApiOkBtn').addEventListener('click', async () => {
         const input = document.getElementById('skinApiInput');
@@ -1348,7 +1379,7 @@
         renderAll();
       });
 
-      ['adminModal', 'tabModal', 'boardModal', 'skinApiModal'].forEach(id => {
+      ['adminModal', 'tabModal', 'boardModal', 'skinApiModal', 'exportModal'].forEach(id => {
         document.getElementById(id).addEventListener('click', (e) => {
           if (e.target.id === id) closeModal(id);
         });
