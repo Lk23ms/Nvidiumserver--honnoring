@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vinh danh Minecraft · Admin Editor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  
+  <!-- Thư viện chạy offline (UMD) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/skinview3d@3.0.0/bundles/skinview3d.bundle.js"></script>
+  
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Press Start 2P', monospace;
+      background-color: #0b2b1f;
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .main-title {
+      text-align: center;
+      font-size: 1.8rem;
+      letter-spacing: 3px;
+      color: #ffffff;
+      text-shadow: 4px 4px 0 #0a3b1e;
+      margin-bottom: 1.5rem;
+      text-transform: uppercase;
+    }
+    .main-title span { color: #b3ffb3; }
+
+    /* Admin bar */
+    .admin-bar {
+      width: 100%;
+      max-width: 1400px;
+      margin-bottom: 1.2rem;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      background: rgba(27, 94, 32, 0.85);
+      border: 3px solid #b3ffb3;
+      border-radius: 12px;
+      padding: 0.7rem 1rem;
+    }
+    .admin-bar.show { display: flex; }
+    .admin-bar-left, .admin-bar-right { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+
+    .admin-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.55rem;
+      padding: 0.5rem 0.8rem;
+      background: #1b5e20;
+      color: #ffffff;
+      border: 2px solid #b3ffb3;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 3px 0 #0a3b1e;
+      transition: all 0.12s;
+    }
+    .admin-btn:hover { background: #2e7d32; }
+    .admin-btn.danger { background: #b71c1c; border-color: #ffcdd2; }
+    .admin-btn.danger:hover { background: #d32f2f; }
+
+    .admin-trigger {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      width: 40px;
+      height: 40px;
+      background: #1b5e20;
+      border: 3px solid #b3ffb3;
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      color: #fff;
+      cursor: pointer;
+      z-index: 999;
+      box-shadow: 0 4px 0 #0a3b1e;
+    }
+    .admin-trigger.visible { display: flex; }
+
+    /* Contributor section */
+    .contributor-section {
+      width: 100%;
+      max-width: 1400px;
+      margin-bottom: 2.5rem;
+      background: #ffffff;
+      border: 4px solid #1b5e20;
+      border-radius: 20px;
+      padding: 1.5rem 1rem 1.5rem;
+      box-shadow: 0 10px 0 #0a3b1e, 0 15px 25px rgba(0,0,0,0.5);
+    }
+    .contributor-title {
+      font-size: 1.2rem;
+      color: #1b5e20;
+      text-align: center;
+      margin-bottom: 1.2rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .tab-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.55rem;
+      padding: 0.55rem 0.9rem;
+      background: #e0f2e0;
+      color: #1b5e20;
+      border: 3px solid #1b5e20;
+      border-radius: 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.12s;
+      box-shadow: 0 3px 0 #0a3b1e;
+      position: relative;
+    }
+    .tab-btn:hover { background: #c8e6c9; }
+    .tab-btn.active { background: #2e7d32; color: #ffffff; box-shadow: 0 3px 0 #0a3b1e, inset 0 0 0 2px #b3ffb3; }
+    .tab-btn .tab-del {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 20px;
+      height: 20px;
+      background: #b71c1c;
+      color: #fff;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      font-size: 0.6rem;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .admin-mode .tab-btn .tab-del { display: flex; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Boards */
+    .board {
+      width: 100%;
+      max-width: 1400px;
+      margin-bottom: 2.5rem;
+      background: #ffffff;
+      border: 4px solid #1b5e20;
+      border-radius: 20px;
+      padding: 1.5rem 1rem 1.5rem;
+      box-shadow: 0 10px 0 #0a3b1e, 0 15px 25px rgba(0,0,0,0.5);
+      position: relative;
+    }
+    .board-title {
+      font-size: 1.1rem;
+      color: #1b5e20;
+      text-align: center;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.7rem;
+      border-bottom: 3px dashed #a5d6a7;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    .board-title .emoji { font-size: 1.3rem; margin: 0 5px; }
+
+    .board-del-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #b71c1c;
+      color: #fff;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.7rem;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 #0a3b1e;
+      z-index: 5;
+    }
+    .admin-mode .board-del-btn { display: flex; }
+
+    .rank-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: stretch;
+      gap: 1rem;
+    }
+
+    /* Player card */
+    .player-card {
+      flex: 1 1 0;
+      min-width: 130px;
+      max-width: 175px;
+      background: #f5fff5;
+      border: 4px solid #2e7d32;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.2rem 0.5rem 0.8rem;
+      position: relative;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 6px 0 #0a3b1e;
+      color: #0a2b1a;
+    }
+    .player-card:hover { transform: translateY(-5px); box-shadow: 0 10px 0 #0a3b1e; }
+
+    .admin-mode .player-card {
+      cursor: grab;
+      border-color: #ff9800;
+      box-shadow: 0 6px 0 #ff9800;
+    }
+    .admin-mode .player-card:active { cursor: grabbing; }
+    .admin-mode .player-card.dragging {
+      opacity: 0.4;
+      transform: scale(0.95);
+      border-color: #ff5722;
+    }
+    .admin-mode .player-card.drag-over {
+      border-color: #ffeb3b;
+      box-shadow: 0 0 0 4px #ffeb3b;
+    }
+
+    .rank-badge {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1b5e20;
+      color: #ffffff;
+      font-size: 0.7rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 30px;
+      border: 3px solid #ffffff;
+      white-space: nowrap;
+      text-shadow: 1px 1px 0 #000;
+      box-shadow: 0 3px 0 #0a3b1e;
+    }
+
+    .card-del-btn {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 22px;
+      height: 22px;
+      background: #b71c1c;
+      color: #fff;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      font-size: 0.6rem;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+    }
+    .admin-mode .card-del-btn { display: flex; }
+
+    .player-name {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      margin: 0.4rem 0 0.6rem;
+      text-align: center;
+      word-break: break-word;
+      color: #0f3b1f;
+      line-height: 1.4;
+      width: 100%;
+      min-height: 1.8rem;
+    }
+    .admin-mode .player-name {
+      cursor: text;
+      background: #fffde7;
+      border: 1px dashed #ff9800;
+      border-radius: 4px;
+      padding: 2px;
+    }
+    .admin-mode .player-name:hover { background: #fff9c4; }
+
+    .name-input, .stat-input {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.6rem;
+      width: 100%;
+      text-align: center;
+      border: 2px solid #ff9800;
+      border-radius: 4px;
+      padding: 2px;
+      outline: none;
+      background: #fffde7;
+    }
+
+    .skin-canvas-container {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #e0f2e0;
+      border-radius: 8px;
+      border: 3px solid #1b5e20;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 2px #b3ffb3;
+      position: relative;
+    }
+    .skin-canvas-container canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .upload-btn {
+      background: #2e7d32;
+      border: none;
+      border-radius: 16px;
+      padding: 0.4rem 0.6rem;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.5rem;
+      color: #ffffff;
+      border-bottom: 3px solid #0a3b1e;
+      cursor: pointer;
+      margin-top: 0.6rem;
+      width: 100%;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .upload-btn:hover { background: #3e8e41; }
+    .upload-btn input[type="file"] { display: none; }
+
+    .stats-list {
+      margin-top: 0.6rem;
+      width: 100%;
+      background: #ffffff;
+      border: 2px solid #a5d6a7;
+      border-radius: 8px;
+      padding: 0.4rem 0.3rem;
+      font-size: 0.5rem;
+      line-height: 1.7;
+      color: #0a2b1a;
+    }
+    .stats-list p {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed #c8e6c9;
+      padding: 0.1rem 0;
+      align-items: center;
+    }
+    .stats-list p:last-child { border-bottom: none; }
+    .stats-list .value { color: #1b5e20; font-weight: bold; }
+    .admin-mode .stats-list .value {
+      cursor: text;
+      background: #fffde7;
+      border: 1px dashed #ff9800;
+      border-radius: 3px;
+      padding: 0 3px;
+      min-width: 30px;
+      text-align: right;
+    }
+    .admin-mode .stats-list .value:hover { background: #fff9c4; }
+
+    /* Add controls */
+    .add-player-bar, .add-board-bar {
+      display: none;
+      justify-content: center;
+      margin-top: 1rem;
+    }
+    .admin-mode .add-player-bar,
+    .admin-mode .add-board-bar { display: flex; }
+
+    .add-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.55rem;
+      padding: 0.6rem 1rem;
+      background: #ff9800;
+      color: #fff;
+      border: 3px solid #fff;
+      border-radius: 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 4px 0 #0a3b1e;
+    }
+    .add-btn:hover { background: #fb8c00; }
+    .add-board-bar { width: 100%; max-width: 1400px; margin-bottom: 2rem; }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-overlay.show { display: flex; }
+
+    .modal {
+      background: #ffffff;
+      border: 4px solid #1b5e20;
+      border-radius: 16px;
+      padding: 1.8rem 1.5rem;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 10px 0 #0a3b1e;
+      text-align: center;
+    }
+    .modal h3 {
+      font-size: 0.85rem;
+      color: #1b5e20;
+      margin-bottom: 1.2rem;
+      text-transform: uppercase;
+    }
+    .modal input, .modal select {
+      width: 100%;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.65rem;
+      padding: 0.7rem;
+      border: 3px solid #1b5e20;
+      border-radius: 8px;
+      margin-bottom: 0.8rem;
+      text-align: center;
+      outline: none;
+    }
+    .modal input:focus, .modal select:focus { border-color: #2e7d32; box-shadow: 0 0 0 3px #b3ffb3; }
+    .modal .btn-row { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+    .modal button {
+      flex: 1;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.55rem;
+      padding: 0.65rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+    .modal .btn-ok { background: #2e7d32; color: #fff; border-bottom: 3px solid #0a3b1e; }
+    .modal .btn-cancel { background: #e0e0e0; color: #0a2b1a; border-bottom: 3px solid #888; }
+    .modal .error { color: #c62828; font-size: 0.5rem; margin-bottom: 0.6rem; min-height: 0.9rem; }
+
+    /* Modal API Skin */
+    .skin-modal .input-group { display: flex; gap: 0.4rem; margin-bottom: 1rem; }
+    .skin-modal .input-group input { margin-bottom: 0; }
+    .skin-modal .input-group button {
+      flex: 0 0 auto;
+      font-size: 0.55rem;
+      padding: 0 0.8rem;
+      background: #ff9800;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      border-bottom: 3px solid #0a3b1e;
+    }
+
+    @media (max-width: 1100px) {
+      .player-card { flex: 0 0 calc(25% - 1rem); max-width: none; }
+    }
+    @media (max-width: 700px) {
+      .player-card { flex: 0 0 calc(50% - 1rem); }
+      .main-title { font-size: 1.2rem; }
+      .tab-btn { font-size: 0.45rem; padding: 0.5rem 0.6rem; }
+      .admin-bar { flex-direction: column; align-items: stretch; }
+    }
+    @media (max-width: 480px) {
+      .player-card { flex: 0 0 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1 class="main-title">🏆 <span>VINH DANH</span> MINECRAFT 🏆</h1>
+
+  <!-- Admin bar -->
+  <div class="admin-bar" id="adminBar">
+    <div class="admin-bar-left">
+      <button class="admin-btn" id="adminAddBoardBtn">➕ Thêm List Mới</button>
+      <button class="admin-btn" id="adminAddTabBtn">➕ Thêm Tab</button>
+      <button class="admin-btn danger" id="adminResetBtn">🔄 Reset Tất Cả</button>
+    </div>
+    <div class="admin-bar-right">
+      <button class="admin-btn danger" id="adminLogoutBtn">🔒 Thoát Admin</button>
+    </div>
+  </div>
+
+  <div class="admin-trigger" id="adminTrigger" title="Admin login">⚙️</div>
+
+  <!-- Contributor section -->
+  <div class="contributor-section">
+    <div class="contributor-title">⭐ Server Contributor ⭐</div>
+    <div class="tabs" id="tabsContainer"></div>
+    <div id="tabContentsContainer"></div>
+  </div>
+
+  <!-- Boards container -->
+  <div id="boardsContainer"></div>
+
+  <!-- Modal đăng nhập -->
+  <div class="modal-overlay" id="adminModal">
+    <div class="modal">
+      <h3>🔐 Đăng nhập Admin</h3>
+      <div class="error" id="adminError"></div>
+      <input type="password" id="adminPassword" placeholder="Mật khẩu..." autocomplete="off">
+      <div class="btn-row">
+        <button class="btn-cancel" id="adminCancelBtn">Hủy</button>
+        <button class="btn-ok" id="adminOkBtn">Vào</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal nhập tên tab -->
+  <div class="modal-overlay" id="tabModal">
+    <div class="modal">
+      <h3>➕ Thêm Tab Mới</h3>
+      <div class="error" id="tabError"></div>
+      <input type="text" id="tabNameInput" placeholder="Tên tab..." maxlength="30">
+      <div class="btn-row">
+        <button class="btn-cancel" id="tabCancelBtn">Hủy</button>
+        <button class="btn-ok" id="tabOkBtn">Tạo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal thêm board -->
+  <div class="modal-overlay" id="boardModal">
+    <div class="modal">
+      <h3>➕ Thêm List Mới</h3>
+      <div class="error" id="boardError"></div>
+      <input type="text" id="boardNameInput" placeholder="Tên list (vd: TOP BOSS)" maxlength="30">
+      <input type="text" id="boardStatInput" placeholder="Tên chỉ số (vd: Boss Kills)" maxlength="20">
+      <div class="btn-row">
+        <button class="btn-cancel" id="boardCancelBtn">Hủy</button>
+        <button class="btn-ok" id="boardOkBtn">Tạo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal nhập tên API Skin -->
+  <div class="modal-overlay" id="skinApiModal">
+    <div class="modal skin-modal">
+      <h3>🌐 Lấy Skin Từ API</h3>
+      <div class="error" id="skinApiError"></div>
+      <p style="font-size: 0.55rem; margin-bottom: 0.8rem; color: #333;">Nhập tên tài khoản Minecraft (VD: Notch, Dream)</p>
+      <div class="input-group">
+        <input type="text" id="skinApiInput" placeholder="Tên tài khoản...">
+      </div>
+      <div class="btn-row">
+        <button class="btn-cancel" id="skinApiCancelBtn">Hủy</button>
+        <button class="btn-ok" id="skinApiOkBtn">Lấy Skin</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // CẤU HÌNH
+    // ============================================================
+    const ADMIN_PASSWORD = "admin123";
+    const ADMIN_HOTKEY = "a";
+    const ADMIN_SECRET_TAP = 3;
+    const STORAGE_KEY = "mc_hall_of_fame_v2";
+
+    let secretTapCount = 0;
+    let secretTapTimer = null;
+    let isAdmin = false;
+
+    // ============================================================
+    // DỮ LIỆU MẶC ĐỊNH
+    // ============================================================
+    const DEFAULT_DATA = {
+      tabs: [
+        { id: "tab-admin", name: "🛡️ Admin", players: [
+          { name: "AdminSteve", role: "Server Owner" },
+          { name: "AdminAlex", role: "Co-Owner" },
+          { name: "DevRedstone", role: "Head Developer" },
+          { name: "DevCommand", role: "Plugin Developer" },
+          { name: "DevWorld", role: "World Developer" },
+          { name: "AdminNotch", role: "System Admin" },
+          { name: "AdminJeb", role: "Technical Admin" }
+        ]},
+        { id: "tab-mod", name: "🔨 Moderator", players: [
+          { name: "ModHerobrine", role: "Head Moderator" },
+          { name: "ModZombie", role: "Senior Moderator" },
+          { name: "ModSkeleton", role: "Moderator" },
+          { name: "ModCreeper", role: "Moderator" },
+          { name: "HelperEnderman", role: "Helper" },
+          { name: "HelperWitch", role: "Helper" },
+          { name: "HelperVillager", role: "Helper" }
+        ]},
+        { id: "tab-builder", name: "🏗️ Builder", players: [
+          { name: "BuildMaster", role: "Lead Builder" },
+          { name: "ArchitectX", role: "Architect" },
+          { name: "TerraformPro", role: "Terraformer" },
+          { name: "PixelArtist", role: "Pixel Artist" },
+          { name: "InteriorKing", role: "Interior Designer" },
+          { name: "RedstoneWiz", role: "Redstone Engineer" },
+          { name: "Landscaper", role: "Landscaper" }
+        ]},
+        { id: "tab-event", name: "🎉 Event Team", players: [
+          { name: "EventHost", role: "Event Manager" },
+          { name: "MinigameDev", role: "Minigame Creator" },
+          { name: "PvPCaster", role: "PvP Caster" },
+          { name: "TournamentX", role: "Tournament Organizer" },
+          { name: "LuckyEvent", role: "Lucky Block Host" },
+          { name: "MusicDJ", role: "Music & Vibe" },
+          { name: "PrizeMaster", role: "Prize Distributor" }
+        ]}
+      ],
+      boards: [
+        { id: "board-kill", title: "TOP KILL", emoji: "⚔️", statKey: "kills", statLabel: "Kills",
+          players: [
+            { name: "EnderSlayer", kills: 1247 },
+            { name: "CreeperBane", kills: 1189 },
+            { name: "DiamondAce", kills: 1102 },
+            { name: "NetherWolf", kills: 987 },
+            { name: "PixelHunter", kills: 876 },
+            { name: "IronFist", kills: 765 },
+            { name: "ShadowBlade", kills: 654 }
+          ]
+        },
+        { id: "board-shard", title: "TOP SHARD", emoji: "💎", statKey: "shards", statLabel: "Shards",
+          players: [
+            { name: "ShardKing", shards: 8950 },
+            { name: "CrystalMiner", shards: 8420 },
+            { name: "EnderQueen", shards: 7890 },
+            { name: "Amethyst", shards: 7210 },
+            { name: "QuartzLord", shards: 6540 },
+            { name: "LapisWizard", shards: 5870 },
+            { name: "EmeraldEye", shards: 5120 }
+          ]
+        },
+        { id: "board-money", title: "TOP MONEY", emoji: "💰", statKey: "money", statLabel: "Money",
+          players: [
+            { name: "GoldRush", money: 125000 },
+            { name: "DiamondBank", money: 112500 },
+            { name: "EmeraldTrade", money: 98700 },
+            { name: "VillagerKing", money: 87600 },
+            { name: "NetheriteRich", money: 76500 },
+            { name: "CoinMaster", money: 65400 },
+            { name: "LuckyBlock", money: 54300 }
+          ]
+        },
+        { id: "board-death", title: "TOP DEATH", emoji: "💀", statKey: "deaths", statLabel: "Deaths",
+          players: [
+            { name: "CreeperBait", deaths: 312 },
+            { name: "LavaDiver", deaths: 287 },
+            { name: "FallGuy", deaths: 265 },
+            { name: "TNTFan", deaths: 241 },
+            { name: "ZombieSnack", deaths: 218 },
+            { name: "SkeletonTarget", deaths: 195 },
+            { name: "VoidWalker", deaths: 172 }
+          ]
+        }
+      ],
+      activeTabId: "tab-admin"
+    };
+
+    let DATA = null;
+    let skinTextures = {}; 
+
+    // ============================================================
+    // LOAD / SAVE
+    // ============================================================
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          DATA = JSON.parse(raw);
+          if (!DATA.tabs) DATA.tabs = DEFAULT_DATA.tabs;
+          if (!DATA.boards) DATA.boards = DEFAULT_DATA.boards;
+          if (!DATA.activeTabId) DATA.activeTabId = DATA.tabs[0]?.id;
+        } else {
+          DATA = JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+      } catch (e) {
+        DATA = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+      try {
+        const skins = JSON.parse(localStorage.getItem(STORAGE_KEY + "_skins") || "{}");
+        skinTextures = skins;
+      } catch (e) { skinTextures = {}; }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA));
+        localStorage.setItem(STORAGE_KEY + "_skins", JSON.stringify(skinTextures));
+      } catch (e) {
+        console.warn("Không lưu được dữ liệu:", e);
+      }
+    }
+
+    // ============================================================
+    // INTERSECTION OBSERVER (CHỐNG TRÀN WEBGL)
+    // ============================================================
+    const viewerObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        const card = entry.target;
+        if (entry.isIntersecting) {
+          // Nếu thẻ hiển thị trên màn hình -> Khởi tạo 3D
+          if (!card._viewer && card._initViewer) {
+            card._initViewer();
+          }
+        } else {
+          // Nếu cuộn qua khỏi màn hình -> Xóa 3D để nhường chỗ cho thẻ khác
+          if (card._viewer) {
+            card._viewer.dispose();
+            card._viewer = null;
+            const container = card.querySelector('.skin-canvas-container');
+            if (container) container.innerHTML = '';
+          }
+        }
+      });
+    }, { rootMargin: '150px' }); // Tải trước 150px
+
+    // ============================================================
+    // PLAYER CARD
+    // ============================================================
+    function createPlayerCard(player, idx, statKey, statLabel, showRank, playerId, context) {
+      const card = document.createElement('div');
+      card.className = 'player-card';
+      card.dataset.playerId = playerId;
+      card.dataset.contextType = context.type;
+      card.dataset.contextId = context.id;
+      card.dataset.playerIdx = idx;
+
+      if (showRank) {
+        const badge = document.createElement('div');
+        badge.className = 'rank-badge';
+        badge.textContent = `#${idx + 1}`;
+        card.appendChild(badge);
+      }
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'card-del-btn';
+      delBtn.textContent = '×';
+      delBtn.title = 'Xóa người chơi';
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!isAdmin) return;
+        if (!confirm(`Xóa người chơi "${player.name}"?`)) return;
+        const list = context.type === 'tab'
+          ? DATA.tabs.find(t => t.id === context.id)?.players
+          : DATA.boards.find(b => b.id === context.id)?.players;
+        if (list) {
+          list.splice(idx, 1);
+          delete skinTextures[playerId];
+          saveData();
+          renderAll();
+        }
+      });
+      card.appendChild(delBtn);
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'player-name';
+      nameEl.textContent = player.name;
+      if (isAdmin) {
+        nameEl.title = 'Click để sửa tên';
+        nameEl.addEventListener('click', () => {
+          if (!isAdmin) return;
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'name-input';
+          input.value = player.name;
+          input.maxLength = 30;
+          nameEl.textContent = '';
+          nameEl.appendChild(input);
+          input.focus();
+          input.select();
+          const commit = () => {
+            const newName = input.value.trim() || player.name;
+            player.name = newName;
+            saveData();
+            renderAll();
+          };
+          input.addEventListener('blur', commit);
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') input.blur();
+            if (e.key === 'Escape') { input.value = player.name; input.blur(); }
+          });
+        });
+      }
+      card.appendChild(nameEl);
+
+      const canvasContainer = document.createElement('div');
+      canvasContainer.className = 'skin-canvas-container';
+      card.appendChild(canvasContainer);
+
+      // === NÚT UPLOAD SKIN ===
+      // CHỈ HIỆN KHI LÀ ADMIN, USER THƯỜNG SẼ KHÔNG THẤY GÌ CẢ
+      if (isAdmin) {
+        const uploadLabel = document.createElement('label');
+        uploadLabel.className = 'upload-btn';
+        uploadLabel.textContent = '📤 Skin';
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'image/png, image/jpeg';
+        uploadLabel.appendChild(fileInput);
+
+        const apiBtn = document.createElement('button');
+        apiBtn.className = 'upload-btn';
+        apiBtn.style.marginTop = '4px';
+        apiBtn.style.background = '#1976d2';
+        apiBtn.textContent = '🌐 Từ API';
+        apiBtn.addEventListener('click', () => {
+          currentApiPlayerId = playerId;
+          openModal('skinApiModal');
+        });
+        
+        const btnGroup = document.createElement('div');
+        btnGroup.style.width = '100%';
+        btnGroup.appendChild(uploadLabel);
+        btnGroup.appendChild(apiBtn);
+        card.appendChild(btnGroup);
+
+        // Xử lý upload
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const dataURL = ev.target.result;
+            skinTextures[playerId] = dataURL;
+            saveData();
+            if (card._viewer) {
+              card._viewer.loadSkin(dataURL).catch(err => {
+                alert("File ảnh không đúng chuẩn skin Minecraft!");
+              });
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      const statsDiv = document.createElement('div');
+      statsDiv.className = 'stats-list';
+      const statValue = document.createElement('span');
+      statValue.className = 'value';
+      statValue.textContent = player[statKey];
+      if (isAdmin) {
+        statValue.title = 'Click để sửa';
+        statValue.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!isAdmin) return;
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'stat-input';
+          input.value = player[statKey];
+          statValue.textContent = '';
+          statValue.appendChild(input);
+          input.focus();
+          input.select();
+          const commit = () => {
+            const raw = input.value.trim();
+            const num = Number(raw);
+            player[statKey] = isNaN(num) ? raw : num;
+            saveData();
+            renderAll();
+          };
+          input.addEventListener('blur', commit);
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') input.blur();
+            if (e.key === 'Escape') { input.value = player[statKey]; input.blur(); }
+          });
+        });
+      }
+      const p = document.createElement('p');
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = statLabel;
+      p.appendChild(labelSpan);
+      p.appendChild(statValue);
+      statsDiv.appendChild(p);
+      card.appendChild(statsDiv);
+
+      // Hàm khởi tạo 3D (Sẽ được gọi bởi IntersectionObserver)
+      card._initViewer = () => {
+        if (!canvasContainer || canvasContainer.clientWidth === 0) return;
+        canvasContainer.innerHTML = ''; // Xóa placeholder cũ
+        
+        const canvas = document.createElement('canvas');
+        canvasContainer.appendChild(canvas);
+
+        try {
+          const viewer = new skinview3d.SkinViewer({
+            canvas: canvas,
+            width: canvasContainer.clientWidth,
+            height: canvasContainer.clientHeight
+          });
+
+          viewer.autoRotate = true;
+          viewer.autoRotateSpeed = 0.8;
+          viewer.fov = 40;
+
+          const skinUrl = skinTextures[playerId] || "https://mc-heads.net/skin/Steve";
+          viewer.loadSkin(skinUrl).catch(() => {});
+
+          card._viewer = viewer;
+
+          // Resize Observer nội bộ
+          const ro = new ResizeObserver(() => {
+            if (canvasContainer.clientWidth > 0 && canvasContainer.clientHeight > 0 && card._viewer) {
+              card._viewer.width = canvasContainer.clientWidth;
+              card._viewer.height = canvasContainer.clientHeight;
+            }
+          });
+          ro.observe(canvasContainer);
+
+        } catch (error) {
+          console.error("Lỗi 3D:", error);
+          canvasContainer.innerHTML = '<div style="color:red;font-size:8px;text-align:center;padding-top:40%">Lỗi 3D</div>';
+        }
+      };
+
+      // Đăng ký thẻ với IntersectionObserver
+      setTimeout(() => viewerObserver.observe(card), 0);
+
+      return card;
+    }
+
+    // ============================================================
+    // DRAG & DROP
+    // ============================================================
+    let draggedCard = null;
+
+    function makeCardsDraggable() {
+      document.querySelectorAll('.player-card').forEach(card => {
+        card.draggable = isAdmin;
+
+        card.addEventListener('dragstart', (e) => {
+          if (!isAdmin) { e.preventDefault(); return; }
+          draggedCard = card;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          try { e.dataTransfer.setData('text/plain', card.dataset.playerId); } catch (_) {}
+        });
+
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          document.querySelectorAll('.player-card').forEach(c => c.classList.remove('drag-over'));
+          draggedCard = null;
+        });
+
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (!isAdmin || !draggedCard || draggedCard === card) return;
+          if (draggedCard.parentNode !== card.parentNode) return;
+          card.classList.add('drag-over');
+        });
+
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('drag-over');
+        });
+
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          if (!isAdmin || !draggedCard || draggedCard === card) return;
+
+          const parent = card.parentNode;
+          if (draggedCard.parentNode !== parent) return;
+
+          const ctxType = draggedCard.dataset.contextType;
+          const ctxId = draggedCard.dataset.contextId;
+          const fromIdx = parseInt(draggedCard.dataset.playerIdx);
+          const toIdx = parseInt(card.dataset.playerIdx);
+
+          if (isNaN(fromIdx) || isNaN(toIdx) || fromIdx === toIdx) return;
+
+          let arr;
+          if (ctxType === 'tab') {
+            arr = DATA.tabs.find(t => t.id === ctxId)?.players;
+          } else {
+            arr = DATA.boards.find(b => b.id === ctxId)?.players;
+          }
+          if (!arr) return;
+
+          const [moved] = arr.splice(fromIdx, 1);
+          arr.splice(toIdx, 0, moved);
+
+          saveData();
+          renderAll();
+        });
+      });
+    }
+
+    // ============================================================
+    // RENDER
+    // ============================================================
+    function renderAll() {
+      // Dọn dẹp các observer cũ và viewer để giải phóng bộ nhớ
+      document.querySelectorAll('.player-card').forEach(card => {
+        viewerObserver.unobserve(card);
+        if (card._viewer) {
+          card._viewer.dispose();
+          card._viewer = null;
+        }
+      });
+
+      renderTabs();
+      renderBoards();
+      
+      setTimeout(() => {
+        makeCardsDraggable();
+      }, 100);
+    }
+
+    function renderTabs() {
+      const tabsContainer = document.getElementById('tabsContainer');
+      const contentsContainer = document.getElementById('tabContentsContainer');
+      tabsContainer.innerHTML = '';
+      contentsContainer.innerHTML = '';
+
+      DATA.tabs.forEach(tab => {
+        const btn = document.createElement('button');
+        btn.className = 'tab-btn' + (tab.id === DATA.activeTabId ? ' active' : '');
+        btn.dataset.tab = tab.id;
+        btn.innerHTML = `${tab.name}`;
+
+        const delBtn = document.createElement('span');
+        delBtn.className = 'tab-del';
+        delBtn.textContent = '×';
+        delBtn.title = 'Xóa tab';
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!isAdmin) return;
+          if (DATA.tabs.length <= 1) {
+            alert('Phải còn ít nhất 1 tab!');
+            return;
+          }
+          if (!confirm(`Xóa tab "${tab.name}" và toàn bộ người chơi trong đó?`)) return;
+          DATA.tabs = DATA.tabs.filter(t => t.id !== tab.id);
+          tab.players.forEach(p => {
+            Object.keys(skinTextures).forEach(k => {
+              if (k.startsWith(tab.id + '_')) delete skinTextures[k];
+            });
+          });
+          if (DATA.activeTabId === tab.id) {
+            DATA.activeTabId = DATA.tabs[0].id;
+          }
+          saveData();
+          renderAll();
+        });
+        btn.appendChild(delBtn);
+
+        btn.addEventListener('click', () => {
+          DATA.activeTabId = tab.id;
+          renderAll();
+        });
+
+        tabsContainer.appendChild(btn);
+
+        const content = document.createElement('div');
+        content.className = 'tab-content' + (tab.id === DATA.activeTabId ? ' active' : '');
+        content.id = tab.id;
+
+        const row = document.createElement('div');
+        row.className = 'rank-row';
+        row.dataset.contextType = 'tab';
+        row.dataset.contextId = tab.id;
+
+        tab.players.forEach((player, idx) => {
+          const playerId = `${tab.id}_${idx}_${player.name}`;
+          const card = createPlayerCard(player, idx, 'role', 'Role', false, playerId, { type: 'tab', id: tab.id });
+          row.appendChild(card);
+        });
+
+        content.appendChild(row);
+
+        const addBar = document.createElement('div');
+        addBar.className = 'add-player-bar';
+        const addBtn = document.createElement('button');
+        addBtn.className = 'add-btn';
+        addBtn.textContent = '➕ Thêm người chơi';
+        addBtn.addEventListener('click', () => {
+          if (!isAdmin) return;
+          const name = prompt('Tên người chơi mới:');
+          if (!name || !name.trim()) return;
+          const role = prompt('Chức vụ (vd: Helper):') || 'Member';
+          tab.players.push({ name: name.trim(), role: role.trim() || 'Member' });
+          saveData();
+          renderAll();
+        });
+        addBar.appendChild(addBtn);
+        content.appendChild(addBar);
+
+        contentsContainer.appendChild(content);
+      });
+    }
+
+    function renderBoards() {
+      const container = document.getElementById('boardsContainer');
+      container.innerHTML = '';
+
+      DATA.boards.forEach(board => {
+        const boardDiv = document.createElement('div');
+        boardDiv.className = 'board';
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'board-del-btn';
+        delBtn.textContent = '×';
+        delBtn.title = 'Xóa list này';
+        delBtn.addEventListener('click', () => {
+          if (!isAdmin) return;
+          if (DATA.boards.length <= 1) {
+            alert('Phải còn ít nhất 1 list!');
+            return;
+          }
+          if (!confirm(`Xóa list "${board.title}" và toàn bộ người chơi?`)) return;
+          DATA.boards = DATA.boards.filter(b => b.id !== board.id);
+          Object.keys(skinTextures).forEach(k => {
+            if (k.startsWith(board.id + '_')) delete skinTextures[k];
+          });
+          saveData();
+          renderAll();
+        });
+        boardDiv.appendChild(delBtn);
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'board-title';
+        titleEl.innerHTML = `<span class="emoji">${board.emoji}</span> ${board.title} <span class="emoji">${board.emoji}</span>`;
+        boardDiv.appendChild(titleEl);
+
+        const row = document.createElement('div');
+        row.className = 'rank-row';
+        row.dataset.contextType = 'board';
+        row.dataset.contextId = board.id;
+
+        board.players.forEach((player, idx) => {
+          const playerId = `${board.id}_${idx}_${player.name}`;
+          const card = createPlayerCard(player, idx, board.statKey, board.statLabel, true, playerId, { type: 'board', id: board.id });
+          row.appendChild(card);
+        });
+
+        boardDiv.appendChild(row);
+
+        const addBar = document.createElement('div');
+        addBar.className = 'add-player-bar';
+        const addBtn = document.createElement('button');
+        addBtn.className = 'add-btn';
+        addBtn.textContent = '➕ Thêm người chơi';
+        addBtn.addEventListener('click', () => {
+          if (!isAdmin) return;
+          const name = prompt('Tên người chơi mới:');
+          if (!name || !name.trim()) return;
+          const defaultVal = board.statKey === 'deaths' ? 100 : 0;
+          board.players.push({ name: name.trim(), [board.statKey]: defaultVal });
+          saveData();
+          renderAll();
+        });
+        addBar.appendChild(addBtn);
+        boardDiv.appendChild(addBar);
+
+        container.appendChild(boardDiv);
+      });
+    }
+
+    // ============================================================
+    // ADMIN
+    // ============================================================
+    let currentApiPlayerId = null;
+
+    function setAdminMode(enabled) {
+      isAdmin = enabled;
+      document.body.classList.toggle('admin-mode', enabled);
+      document.getElementById('adminBar').classList.toggle('show', enabled);
+
+      if (enabled) {
+        sessionStorage.setItem('mc_admin', '1');
+        document.getElementById('adminTrigger').classList.remove('visible');
+      } else {
+        sessionStorage.removeItem('mc_admin');
+      }
+      renderAll();
+    }
+
+    function openModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.add('show');
+      const firstInput = modal.querySelector('input');
+      if (firstInput) { firstInput.value = ''; setTimeout(() => firstInput.focus(), 100); }
+      const err = modal.querySelector('.error');
+      if (err) err.textContent = '';
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('show');
+    }
+
+    // ============================================================
+    // INIT
+    // ============================================================
+    function init() {
+      loadData();
+      renderAll();
+
+      document.getElementById('skinApiCancelBtn').addEventListener('click', () => closeModal('skinApiModal'));
+      document.getElementById('skinApiOkBtn').addEventListener('click', async () => {
+        const input = document.getElementById('skinApiInput');
+        const err = document.getElementById('skinApiError');
+        const username = input.value.trim();
+        if (!username) {
+          err.textContent = 'Vui lòng nhập tên tài khoản';
+          return;
+        }
+        
+        err.textContent = 'Đang tải skin...';
+        err.style.color = '#1976d2';
+        
+        try {
+          const imgUrl = `https://mc-heads.net/skin/${username}`;
+          skinTextures[currentApiPlayerId] = imgUrl;
+          saveData();
+          
+          closeModal('skinApiModal');
+          renderAll();
+        } catch (e) {
+          err.textContent = 'Lỗi khi lấy skin!';
+          err.style.color = '#c62828';
+        }
+      });
+
+      document.getElementById('adminOkBtn').addEventListener('click', () => {
+        const input = document.getElementById('adminPassword');
+        const err = document.getElementById('adminError');
+        if (input.value === ADMIN_PASSWORD) {
+          closeModal('adminModal');
+          setAdminMode(true);
+        } else {
+          err.textContent = '❌ Sai mật khẩu!';
+          input.value = '';
+          input.focus();
+        }
+      });
+      document.getElementById('adminCancelBtn').addEventListener('click', () => closeModal('adminModal'));
+      document.getElementById('adminPassword').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('adminOkBtn').click();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key.toLowerCase() === ADMIN_HOTKEY) {
+          secretTapCount++;
+          clearTimeout(secretTapTimer);
+          secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1000);
+          if (secretTapCount >= ADMIN_SECRET_TAP) {
+            secretTapCount = 0;
+            document.getElementById('adminTrigger').classList.add('visible');
+          }
+        }
+      });
+
+      document.getElementById('adminTrigger').addEventListener('click', () => {
+        if (isAdmin) {
+          setAdminMode(false);
+        } else {
+          openModal('adminModal');
+        }
+      });
+
+      document.getElementById('adminLogoutBtn').addEventListener('click', () => setAdminMode(false));
+
+      document.getElementById('adminAddTabBtn').addEventListener('click', () => openModal('tabModal'));
+      document.getElementById('tabCancelBtn').addEventListener('click', () => closeModal('tabModal'));
+      document.getElementById('tabOkBtn').addEventListener('click', () => {
+        const input = document.getElementById('tabNameInput');
+        const err = document.getElementById('tabError');
+        const name = input.value.trim();
+        if (!name) { err.textContent = 'Tên không được để trống'; return; }
+        const id = 'tab-' + Date.now();
+        DATA.tabs.push({ id, name, players: [] });
+        DATA.activeTabId = id;
+        saveData();
+        closeModal('tabModal');
+        renderAll();
+      });
+      document.getElementById('tabNameInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('tabOkBtn').click();
+      });
+
+      document.getElementById('adminAddBoardBtn').addEventListener('click', () => openModal('boardModal'));
+      document.getElementById('boardCancelBtn').addEventListener('click', () => closeModal('boardModal'));
+      document.getElementById('boardOkBtn').addEventListener('click', () => {
+        const nameInp = document.getElementById('boardNameInput');
+        const statInp = document.getElementById('boardStatInput');
+        const err = document.getElementById('boardError');
+        const title = nameInp.value.trim();
+        const statLabel = statInp.value.trim();
+        if (!title) { err.textContent = 'Tên list không được để trống'; return; }
+        if (!statLabel) { err.textContent = 'Tên chỉ số không được để trống'; return; }
+        const id = 'board-' + Date.now();
+        const statKey = statLabel.toLowerCase().replace(/\s+/g, '_') + '_' + Date.now();
+        DATA.boards.push({
+          id, title, emoji: '🏅', statKey, statLabel,
+          players: []
+        });
+        saveData();
+        closeModal('boardModal');
+        renderAll();
+      });
+
+      document.getElementById('adminResetBtn').addEventListener('click', () => {
+        if (!isAdmin) return;
+        if (!confirm('⚠️ Xóa TOÀN BỘ dữ liệu và khôi phục mặc định? Không thể hoàn tác!')) return;
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(STORAGE_KEY + "_skins");
+        DATA = JSON.parse(JSON.stringify(DEFAULT_DATA));
+        skinTextures = {};
+        saveData();
+        renderAll();
+      });
+
+      ['adminModal', 'tabModal', 'boardModal', 'skinApiModal'].forEach(id => {
+        document.getElementById(id).addEventListener('click', (e) => {
+          if (e.target.id === id) closeModal(id);
+        });
+      });
+
+      if (sessionStorage.getItem('mc_admin') === '1') {
+        setAdminMode(true);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
